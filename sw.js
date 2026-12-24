@@ -1,4 +1,4 @@
-const CACHE='trading-pro-v1-pwa-recovery-2';
+const CACHE='trading-pro-v1-wallet-history-3';
 const SHELL=['./index.html','./manifest.json','./icon.png','./icon512.png'];
 const scope=self.registration.scope;
 const entry=new URL('./index.html',scope).href;
