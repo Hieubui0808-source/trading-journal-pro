@@ -1,1 +1,30 @@
-const CACHE='trading-pro-v1-cashflows-hotfix';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon.png','./icon512.png'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('trading-pro-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){let copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match(e.request).then(r=>r||(e.request.mode==='navigate'?caches.match('./index.html'):Response.error()))))});
+const CACHE='trading-pro-v1-pwa-recovery-2';
+const SHELL=['./index.html','./manifest.json','./icon.png','./icon512.png'];
+const scope=self.registration.scope;
+const entry=new URL('./index.html',scope).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await cache.addAll(SHELL.map(path=>new Request(new URL(path,scope).href,{cache:'reload'})));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  await Promise.all((await caches.keys()).filter(k=>k.startsWith('trading-pro-')&&k!==CACHE).map(k=>caches.delete(k)));
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  const req=e.request;
+  if(req.method!=='GET'||!req.url.startsWith(scope))return;
+  e.respondWith((async()=>{
+    const nav=req.mode==='navigate';
+    try{
+      const response=await fetch(req,nav?{cache:'no-store'}:{});
+      if(response.ok){
+        try{const cache=await caches.open(CACHE);await cache.put(nav?entry:req,response.clone());}catch(err){}
+      }
+      return response;
+    }catch(err){
+      const cache=await caches.open(CACHE);
+      return (await cache.match(nav?entry:req))||Response.error();
+    }
+  })());
+});
